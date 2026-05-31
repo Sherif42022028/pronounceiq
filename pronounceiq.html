@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PronounceIQ</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0f1e;
+    --surface: #111827;
+    --surface2: #1a2235;
+    --border: rgba(255,255,255,0.08);
+    --accent: #3B9EFF;
+    --accent-dim: rgba(59,158,255,0.15);
+    --green: #00C896;
+    --green-dim: rgba(0,200,150,0.15);
+    --yellow: #F5C542;
+    --yellow-dim: rgba(245,197,66,0.15);
+    --red: #FF5C5C;
+    --red-dim: rgba(255,92,92,0.15);
+    --text: #E8EDF5;
+    --text-muted: #8A95A8;
+    --text-dim: #4A5568;
+    --radius: 12px;
+    --radius-sm: 8px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    background-image: radial-gradient(circle, rgba(255,255,255,0.03) 1px, transparent 1px);
+    background-size: 28px 28px;
+  }
+  .screen { display: none; min-height: 100vh; padding: 24px 16px; max-width: 560px; margin: 0 auto; }
+  .screen.active { display: flex; flex-direction: column; animation: fadeIn .3s ease; }
+  @keyframes fadeIn { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:translateY(0); } }
+
+  /* ── HOME ── */
+  .home-hero { text-align: center; padding: 40px 0 32px; }
+  .logo-icon { width: 64px; height: 64px; background: var(--accent-dim); border: 1px solid rgba(59,158,255,0.3); border-radius: 18px; display: flex; align-items: center; justify-content: center; margin: 0 auto 20px; font-size: 28px; }
+  .app-title { font-size: 32px; font-weight: 600; letter-spacing: -0.5px; }
+  .app-title span { color: var(--accent); }
+  .app-sub { font-size: 14px; color: var(--text-muted); margin-top: 8px; line-height: 1.5; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; margin-bottom: 16px; }
+  .card-label { font-size: 11px; font-weight: 500; color: var(--text-muted); letter-spacing: 0.8px; text-transform: uppercase; margin-bottom: 10px; }
+  select, input[type=text] {
+    width: 100%; background: var(--surface2); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); padding: 12px 14px; color: var(--text);
+    font-family: 'DM Sans', sans-serif; font-size: 14px; appearance: none; outline: none;
+    transition: border-color .2s;
+  }
+  select:focus, input[type=text]:focus { border-color: var(--accent); }
+  .mode-toggle { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .mode-btn { padding: 12px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: transparent; color: var(--text-muted); font-family: 'DM Sans', sans-serif; font-size: 13px; cursor: pointer; transition: all .2s; text-align: center; }
+  .mode-btn.selected { background: var(--accent-dim); border-color: var(--accent); color: var(--accent); font-weight: 500; }
+  .btn-primary { width: 100%; padding: 16px; background: var(--accent); color: #fff; border: none; border-radius: var(--radius); font-family: 'DM Sans', sans-serif; font-size: 16px; font-weight: 600; cursor: pointer; transition: opacity .2s, transform .1s; margin-top: 8px; }
+  .btn-primary:hover { opacity: .9; }
+  .btn-primary:active { transform: scale(.98); }
+  .btn-secondary { width: 100%; padding: 13px; background: transparent; color: var(--text-muted); border: 1px solid var(--border); border-radius: var(--radius); font-family: 'DM Sans', sans-serif; font-size: 14px; cursor: pointer; transition: all .2s; margin-top: 10px; }
+  .btn-secondary:hover { border-color: var(--text-muted); color: var(--text); }
+  .how-it-works { background: var(--surface2); border-radius: var(--radius-sm); padding: 14px; margin-top: 10px; font-size: 13px; color: var(--text-muted); line-height: 1.7; display: none; }
+  .how-it-works.open { display: block; }
+
+  /* ── TEST ── */
+  .test-header { display: flex; align-items: center; gap: 12px; margin-bottom: 24px; }
+  .back-btn { width: 36px; height: 36px; border-radius: 10px; border: 1px solid var(--border); background: transparent; color: var(--text-muted); cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
+  .progress-wrap { flex: 1; }
+  .progress-label { font-size: 12px; color: var(--text-muted); margin-bottom: 6px; }
+  .progress-bar { height: 4px; background: var(--surface2); border-radius: 2px; overflow: hidden; }
+  .progress-fill { height: 100%; background: var(--accent); border-radius: 2px; transition: width .4s ease; }
+  .word-display { text-align: center; padding: 32px 16px; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .target-word { font-size: 36px; font-weight: 600; letter-spacing: -0.5px; line-height: 1.2; text-align: center; }
+  .ipa-text { font-family: 'DM Mono', monospace; font-size: 16px; color: var(--accent); margin-top: 10px; }
+  .listen-btn { display: flex; align-items: center; gap: 8px; padding: 8px 18px; border-radius: 20px; border: 1px solid rgba(59,158,255,0.3); background: var(--accent-dim); color: var(--accent); font-family: 'DM Sans', sans-serif; font-size: 13px; cursor: pointer; margin-top: 16px; transition: all .2s; }
+  .listen-btn:hover { background: rgba(59,158,255,0.25); }
+  .mic-area { display: flex; flex-direction: column; align-items: center; padding: 24px 0 16px; }
+  .mic-btn { width: 88px; height: 88px; border-radius: 50%; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 32px; transition: all .2s; background: var(--accent); color: #fff; position: relative; }
+  .mic-btn.recording { background: var(--red); animation: pulse 1.2s ease-in-out infinite; }
+  @keyframes pulse {
+    0%,100% { box-shadow: 0 0 0 0 rgba(255,92,92,0.5); }
+    50% { box-shadow: 0 0 0 20px rgba(255,92,92,0); }
+  }
+  .mic-label { font-size: 13px; color: var(--text-muted); margin-top: 12px; }
+  .waveform { display: flex; align-items: center; gap: 4px; height: 40px; margin: 8px 0; }
+  .wave-bar { width: 5px; border-radius: 3px; background: var(--accent); opacity: 0; transition: opacity .3s; }
+  .waveform.active .wave-bar { opacity: 1; }
+  .wave-bar:nth-child(1) { animation: wv 0.7s ease-in-out infinite alternate; }
+  .wave-bar:nth-child(2) { animation: wv 0.6s ease-in-out infinite alternate 0.1s; }
+  .wave-bar:nth-child(3) { animation: wv 0.8s ease-in-out infinite alternate 0.05s; }
+  .wave-bar:nth-child(4) { animation: wv 0.5s ease-in-out infinite alternate 0.15s; }
+  .wave-bar:nth-child(5) { animation: wv 0.9s ease-in-out infinite alternate 0.08s; }
+  .wave-bar:nth-child(6) { animation: wv 0.65s ease-in-out infinite alternate 0.12s; }
+  .wave-bar:nth-child(7) { animation: wv 0.75s ease-in-out infinite alternate 0.03s; }
+  @keyframes wv {
+    from { height: 6px; }
+    to { height: 32px; }
+  }
+  .recognized-text { font-size: 14px; color: var(--text-muted); font-style: italic; text-align: center; min-height: 20px; margin-top: 4px; }
+  .fallback-input { margin-top: 16px; width: 100%; }
+  .fallback-note { font-size: 12px; color: var(--text-muted); text-align: center; margin-bottom: 8px; }
+
+  /* ── RESULTS ── */
+  .results-header { text-align: center; padding: 24px 0 16px; }
+  .score-ring-wrap { position: relative; width: 130px; height: 130px; margin: 0 auto 16px; }
+  .score-ring-wrap svg { transform: rotate(-90deg); }
+  .score-text { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); text-align: center; }
+  .score-num { font-size: 28px; font-weight: 600; }
+  .score-lbl { font-size: 11px; color: var(--text-muted); }
+  .cefr-badge { display: inline-flex; align-items: center; gap: 8px; padding: 8px 20px; border-radius: 24px; font-size: 14px; font-weight: 600; margin-bottom: 6px; }
+  .results-title { font-size: 20px; font-weight: 600; }
+  .results-sub { font-size: 13px; color: var(--text-muted); margin-top: 4px; }
+  .section-title { font-size: 13px; font-weight: 500; color: var(--text-muted); letter-spacing: 0.6px; text-transform: uppercase; margin-bottom: 12px; }
+  .words-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+  .word-chip { padding: 7px 14px; border-radius: 20px; font-size: 14px; font-weight: 500; cursor: pointer; transition: all .15s; border: 1px solid transparent; }
+  .word-chip.correct { background: var(--green-dim); color: var(--green); border-color: rgba(0,200,150,0.2); }
+  .word-chip.close { background: var(--yellow-dim); color: var(--yellow); border-color: rgba(245,197,66,0.2); }
+  .word-chip.wrong { background: var(--red-dim); color: var(--red); border-color: rgba(255,92,92,0.2); }
+  .word-chip:hover { transform: translateY(-1px); }
+  .chip-detail { background: var(--surface2); border-radius: var(--radius-sm); padding: 14px; margin-top: 8px; font-size: 13px; line-height: 1.6; display: none; border: 1px solid var(--border); }
+  .chip-detail.open { display: block; animation: fadeIn .2s ease; }
+  .chip-detail-row { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+  .chip-detail-key { color: var(--text-muted); }
+  .chip-detail-val { color: var(--text); font-family: 'DM Mono', monospace; font-size: 12px; }
+  .chip-tip { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border); color: var(--accent); font-size: 12px; line-height: 1.5; }
+  .list-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 20px; margin-bottom: 16px; }
+  .list-item { display: flex; align-items: flex-start; gap: 10px; font-size: 13px; line-height: 1.5; margin-bottom: 8px; color: var(--text-muted); }
+  .list-item:last-child { margin-bottom: 0; }
+  .list-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; margin-top: 5px; }
+  .dot-green { background: var(--green); }
+  .dot-red { background: var(--red); }
+  .history-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+  .history-row:last-child { border-bottom: none; }
+  .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
+  .btn-outline { padding: 13px; background: transparent; color: var(--text); border: 1px solid var(--border); border-radius: var(--radius); font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 500; cursor: pointer; transition: all .2s; }
+  .btn-outline:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* ── ERROR ── */
+  .error-card { background: rgba(255,92,92,0.08); border: 1px solid rgba(255,92,92,0.2); border-radius: var(--radius); padding: 20px; text-align: center; margin-top: 20px; }
+  .error-title { font-size: 16px; font-weight: 600; color: var(--red); margin-bottom: 8px; }
+  .error-msg { font-size: 13px; color: var(--text-muted); line-height: 1.6; }
+
+  @media (max-width: 400px) {
+    .target-word { font-size: 28px; }
+    .app-title { font-size: 26px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ══ SCREEN: HOME ══ -->
+<div class="screen active" id="screen-home">
+  <div class="home-hero">
+    <div class="logo-icon">🎙️</div>
+    <div class="app-title">Pronounce<span>IQ</span></div>
+    <div class="app-sub">Test your English pronunciation in 5 minutes.<br>Get a word-by-word detailed report.</div>
+  </div>
+
+  <div class="card">
+    <div class="card-label">Select level</div>
+    <select id="level-select">
+      <option value="beginner">Beginner (A1–A2)</option>
+      <option value="intermediate">Intermediate (B1–B2)</option>
+      <option value="advanced">Advanced (C1–C2)</option>
+    </select>
+  </div>
+
+  <div class="card">
+    <div class="card-label">Practice mode</div>
+    <div class="mode-toggle">
+      <button class="mode-btn selected" id="mode-speak" onclick="selectMode('speak')">🎤 Speak Only</button>
+      <button class="mode-btn" id="mode-listen" onclick="selectMode('listen')">🔊 Listen & Repeat</button>
+    </div>
+  </div>
+
+  <button class="btn-primary" onclick="startTest()">Start Test →</button>
+  <button class="btn-secondary" onclick="toggleHow()">How it works ▾</button>
+  <div class="how-it-works" id="how-box">
+    <strong style="color:var(--text);">How PronounceIQ works:</strong><br><br>
+    1. Select your level and mode.<br>
+    2. You'll see 10 English words/phrases one by one.<br>
+    3. Tap the mic and say the word aloud.<br>
+    4. The app uses your browser's built-in speech recognition to hear you.<br>
+    5. After 10 words, you get a full report with your CEFR level and tips for every mistake.<br><br>
+    <em>Requires Chrome or Edge browser with microphone access.</em>
+  </div>
+</div>
+
+<!-- ══ SCREEN: TEST ══ -->
+<div class="screen" id="screen-test">
+  <div class="test-header">
+    <button class="back-btn" onclick="goHome()">←</button>
+    <div class="progress-wrap">
+      <div class="progress-label" id="progress-label">Word 1 of 10</div>
+      <div class="progress-bar"><div class="progress-fill" id="progress-fill" style="width:10%"></div></div>
+    </div>
+  </div>
+
+  <div class="word-display">
+    <div class="target-word" id="target-word">weather</div>
+    <div class="ipa-text" id="target-ipa">/ˈwɛðər/</div>
+    <button class="listen-btn" id="listen-btn" onclick="speakWord()" style="display:none;">🔊 Listen first</button>
+  </div>
+
+  <div class="mic-area">
+    <div class="waveform" id="waveform">
+      <div class="wave-bar" style="height:8px"></div>
+      <div class="wave-bar" style="height:18px"></div>
+      <div class="wave-bar" style="height:28px"></div>
+      <div class="wave-bar" style="height:14px"></div>
+      <div class="wave-bar" style="height:24px"></div>
+      <div class="wave-bar" style="height:10px"></div>
+      <div class="wave-bar" style="height:20px"></div>
+    </div>
+    <button class="mic-btn" id="mic-btn" onclick="toggleRecording()">🎤</button>
+    <div class="mic-label" id="mic-label">Tap to speak</div>
+    <div class="recognized-text" id="recognized-text"></div>
+
+    <div class="fallback-input" id="fallback-input" style="display:none;">
+      <div class="fallback-note">Speech recognition not available. Type what you'd say:</div>
+      <input type="text" id="fallback-text" placeholder="Type the word here..." onkeydown="if(event.key==='Enter')submitFallback()">
+      <button class="btn-primary" style="margin-top:10px;" onclick="submitFallback()">Submit</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ SCREEN: RESULTS ══ -->
+<div class="screen" id="screen-results">
+  <div class="results-header">
+    <div class="score-ring-wrap">
+      <svg width="130" height="130" viewBox="0 0 130 130">
+        <circle cx="65" cy="65" r="54" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="10"/>
+        <circle id="score-circle" cx="65" cy="65" r="54" fill="none" stroke="#3B9EFF" stroke-width="10"
+          stroke-linecap="round" stroke-dasharray="339.3" stroke-dashoffset="339.3"
+          style="transition: stroke-dashoffset 1.2s ease; transition-delay: 0.2s;"/>
+      </svg>
+      <div class="score-text">
+        <div class="score-num" id="score-num">0%</div>
+        <div class="score-lbl">score</div>
+      </div>
+    </div>
+    <div id="cefr-badge-wrap"></div>
+    <div class="results-title" id="results-title">Your Results</div>
+    <div class="results-sub" id="results-sub">Here's your detailed pronunciation report</div>
+  </div>
+
+  <div class="card" style="margin-bottom:16px;">
+    <div class="section-title">Word by Word Analysis</div>
+    <div class="words-grid" id="words-grid"></div>
+    <div id="chip-details"></div>
+  </div>
+
+  <div class="list-card" id="strengths-card">
+    <div class="section-title">✅ Your Strengths</div>
+    <div id="strengths-list"></div>
+  </div>
+
+  <div class="list-card" id="improve-card">
+    <div class="section-title">🎯 Areas to Improve</div>
+    <div id="improve-list"></div>
+  </div>
+
+  <div class="list-card" id="history-card" style="display:none;">
+    <div class="section-title">📊 Recent Attempts</div>
+    <div id="history-list"></div>
+  </div>
+
+  <div class="btn-row">
+    <button class="btn-outline" onclick="startTest()">Try Again</button>
+    <button class="btn-outline" onclick="shareScore()">Share Score</button>
+  </div>
+  <button class="btn-secondary" onclick="goHome()" style="margin-top:10px;">← Back to Home</button>
+</div>
+
+<script>
+const WORD_BANK = {
+  beginner: [
+    { word: "weather", ipa: "/ˈwɛðər/", tip: "The 'th' sound is voiced /ð/. Put your tongue gently between your teeth and hum." },
+    { word: "thought", ipa: "/θɔːt/", tip: "The 'th' here is unvoiced /θ/. Tongue between teeth, blow air out gently — no voice." },
+    { word: "world", ipa: "/wɜːrld/", tip: "The 'or' sounds like 'er'. Try: 'w-ER-ld'. Don't forget the final 'd'." },
+    { word: "through", ipa: "/θruː/", tip: "'ough' is silent — it only sounds like 'oo'. So: /θruː/ rhymes with 'blue'." },
+    { word: "clothes", ipa: "/kloʊðz/", tip: "Many native speakers drop the 'th'. Say /kloʊz/ — the 'th' is very light or silent." },
+    { word: "comfortable", ipa: "/ˈkʌmftəbəl/", tip: "It's 3 syllables, not 4: COMF-tuh-bul. The 'or' is swallowed." },
+    { word: "vegetable", ipa: "/ˈvɛdʒtəbəl/", tip: "3 syllables: VEJ-tuh-bul. The 'ge' sounds like the 'j' in 'jump'." },
+    { word: "february", ipa: "/ˈfɛbruɛri/", tip: "The first 'r' is often silent: FEB-yoo-air-ee. Both pronunciations are accepted." },
+    { word: "library", ipa: "/ˈlaɪbrɛri/", tip: "Say both 'r' sounds: LIE-brair-ee. Don't say 'LIE-berry'." },
+    { word: "iron", ipa: "/ˈaɪərn/", tip: "The 'r' is silent! Say: EYE-ern, not 'EYE-ron'." }
+  ],
+  intermediate: [
+    { word: "entrepreneur", ipa: "/ˌɒntrəprəˈnɜːr/", tip: "Stress is on the LAST syllable: on-truh-pruh-NUR. The 'eur' ending sounds like 'er'." },
+    { word: "particularly", ipa: "/pəˈtɪkjʊlərli/", tip: "5 syllables: puh-TIK-yoo-ler-lee. The 't' is soft and the 'arly' runs together." },
+    { word: "colonel", ipa: "/ˈkɜːrnəl/", tip: "Sounds nothing like it's spelled! Say KER-nel — exactly like 'kernel' of corn." },
+    { word: "phenomenon", ipa: "/fɪˈnɒmɪnən/", tip: "fuh-NOM-ih-nun. The 'ph' = /f/ sound. 4 syllables." },
+    { word: "deteriorate", ipa: "/dɪˈtɪəriəreɪt/", tip: "5 syllables: dih-TEER-ee-uh-rayt. Stress on the second syllable." },
+    { word: "conscientious", ipa: "/ˌkɒnʃiˈɛnʃəs/", tip: "kon-shee-EN-shus. The 'sci' = /sh/ sound. 4 syllables." },
+    { word: "hierarchy", ipa: "/ˈhaɪərɑːrki/", tip: "HIE-uh-rar-kee. 4 syllables. Stress on the first." },
+    { word: "simultaneously", ipa: "/ˌsɪməlˈteɪniəsli/", tip: "sim-ul-TAY-nee-us-lee. 6 syllables. Stress on the third." },
+    { word: "consequently", ipa: "/ˈkɒnsɪkwəntli/", tip: "KON-sih-kwent-lee. 4 syllables. Stress on the first." },
+    { word: "worcestershire", ipa: "/ˈwʊstərʃɪr/", tip: "WOOS-ter-sheer. The 'cester' and 'shire' compress dramatically. Only 3 syllables!" }
+  ],
+  advanced: [
+    { word: "onomatopoeia", ipa: "/ˌɒnəmætəˈpiːə/", tip: "on-uh-mat-uh-PEE-uh. 6 syllables. Stress on the 5th syllable." },
+    { word: "antidisestablishmentarianism", ipa: "/ˌæntɪˌdɪsɪˌstæblɪʃməntˈɛərɪənɪzəm/", tip: "12 syllables! Break it: AN-tee-dis-es-TAB-lish-men-TAIR-ee-an-iz-um." },
+    { word: "incomprehensibilities", ipa: "/ˌɪnkəmprɪˌhɛnsɪˈbɪlɪtɪz/", tip: "in-kom-prih-hen-sih-BIL-ih-teez. 8 syllables. Stress on the 6th." },
+    { word: "uncharacteristically", ipa: "/ˌʌnˌkærɪktəˈrɪstɪkli/", tip: "un-kar-ik-tuh-RIS-tik-lee. 7 syllables. Stress on the 5th." },
+    { word: "unambiguously", ipa: "/ˌʌnæmˈbɪɡjuəsli/", tip: "un-am-BIG-yoo-us-lee. 6 syllables. Stress on the 3rd." },
+    { word: "sesquipedalian", ipa: "/ˌsɛskwɪpɪˈdeɪliən/", tip: "ses-kwih-pih-DAY-lee-un. 6 syllables. Stress on the 4th." },
+    { word: "floccinaucinihilipilification", ipa: "/ˌflɒksɪˌnɔːsɪˌnaɪhɪlɪˌpɪlɪfɪˈkeɪʃən/", tip: "flok-sih-naw-sih-NIE-hil-ih-pil-ih-fih-KAY-shun. 12 syllables!" },
+    { word: "pseudopseudohypoparathyroidism", ipa: "/ˌsjuːdoʊˌsjuːdoʊˌhaɪpoʊˌpærəˈθɪrɔɪdɪzəm/", tip: "The 'ps' is silent — starts with /s/ sound. syoo-doh-syoo-doh-HY-poh-pair-uh-THY-royd-iz-um." },
+    { word: "pneumonoultramicroscopic", ipa: "/ˌnjuːmənoʊˌʌltrəmaɪkrəˈskɒpɪk/", tip: "The 'pn' is silent — starts with /n/. nyoo-muh-noh-ul-truh-my-kruh-SKOP-ik." },
+    { word: "otorhinolaryngology", ipa: "/ˌoʊtoʊˌraɪnoʊˌlærɪŋˈɡɒlədʒi/", tip: "oh-toh-ry-noh-lair-ing-GOL-uh-jee. 9 syllables. Study of ear, nose & throat!" }
+  ]
+};
+
+const CEFR_MAP = [
+  { min: 90, level: 'C2', label: 'Mastery', color: '#8B5CF6', bg: 'rgba(139,92,246,0.15)' },
+  { min: 78, level: 'C1', label: 'Advanced', color: '#EC4899', bg: 'rgba(236,72,153,0.15)' },
+  { min: 65, level: 'B2', label: 'Upper-Intermediate', color: '#F97316', bg: 'rgba(249,115,22,0.15)' },
+  { min: 50, level: 'B1', label: 'Intermediate', color: '#F5C542', bg: 'rgba(245,197,66,0.15)' },
+  { min: 35, level: 'A2', label: 'Elementary', color: '#00C896', bg: 'rgba(0,200,150,0.15)' },
+  { min: 0,  level: 'A1', label: 'Beginner', color: '#3B9EFF', bg: 'rgba(59,158,255,0.15)' }
+];
+
+let currentMode = 'speak';
+let currentLevel = 'beginner';
+let currentWords = [];
+let currentIndex = 0;
+let results = [];
+let recognition = null;
+let isRecording = false;
+let speechSupported = true;
+
+function selectMode(mode) {
+  currentMode = mode;
+  document.getElementById('mode-speak').classList.toggle('selected', mode === 'speak');
+  document.getElementById('mode-listen').classList.toggle('selected', mode === 'listen');
+}
+
+function toggleHow() {
+  document.getElementById('how-box').classList.toggle('open');
+}
+
+function goHome() {
+  showScreen('home');
+  if (recognition) { try { recognition.stop(); } catch(e) {} }
+  isRecording = false;
+}
+
+function showScreen(name) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-' + name).classList.add('active');
+}
+
+function startTest() {
+  currentLevel = document.getElementById('level-select').value;
+  const bank = [...WORD_BANK[currentLevel]];
+  currentWords = bank.sort(() => Math.random() - 0.5).slice(0, 10);
+  currentIndex = 0;
+  results = [];
+  isRecording = false;
+  setupSpeechRecognition();
+  showScreen('test');
+  loadWord();
+}
+
+function setupSpeechRecognition() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) {
+    speechSupported = false;
+    document.getElementById('fallback-input').style.display = 'block';
+    document.getElementById('mic-btn').style.display = 'none';
+    document.getElementById('waveform').style.display = 'none';
+    return;
+  }
+  speechSupported = true;
+  document.getElementById('fallback-input').style.display = 'none';
+  document.getElementById('mic-btn').style.display = 'flex';
+  recognition = new SR();
+  recognition.lang = 'en-US';
+  recognition.continuous = false;
+  recognition.interimResults = true;
+
+  recognition.onresult = (e) => {
+    let interim = '', final = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const t = e.results[i][0].transcript;
+      if (e.results[i].isFinal) final += t;
+      else interim += t;
+    }
+    document.getElementById('recognized-text').textContent = final || interim || '';
+    if (final) {
+      stopRecording();
+      processResult(final.trim());
+    }
+  };
+  recognition.onerror = (e) => {
+    stopRecording();
+    if (e.error === 'not-allowed') {
+      document.getElementById('recognized-text').textContent = '⚠️ Microphone access denied. Please allow mic permission.';
+    } else if (e.error === 'no-speech') {
+      document.getElementById('recognized-text').textContent = 'No speech detected. Try again.';
+      setTimeout(() => { document.getElementById('mic-label').textContent = 'Tap to speak'; }, 500);
+    }
+  };
+  recognition.onend = () => { if (isRecording) stopRecording(); };
+}
+
+function loadWord() {
+  if (currentIndex >= currentWords.length) { showResults(); return; }
+  const w = currentWords[currentIndex];
+  document.getElementById('target-word').textContent = w.word;
+  document.getElementById('target-ipa').textContent = w.ipa;
+  document.getElementById('recognized-text').textContent = '';
+  document.getElementById('mic-label').textContent = 'Tap to speak';
+  document.getElementById('mic-btn').classList.remove('recording');
+  document.getElementById('waveform').classList.remove('active');
+  const pct = Math.round(((currentIndex + 1) / currentWords.length) * 100);
+  document.getElementById('progress-label').textContent = `Word ${currentIndex + 1} of ${currentWords.length}`;
+  document.getElementById('progress-fill').style.width = pct + '%';
+  const listenBtn = document.getElementById('listen-btn');
+  listenBtn.style.display = currentMode === 'listen' ? 'flex' : 'none';
+  if (currentMode === 'listen') speakWord();
+}
+
+function speakWord() {
+  const w = currentWords[currentIndex];
+  const utt = new SpeechSynthesisUtterance(w.word);
+  utt.lang = 'en-US'; utt.rate = 0.85;
+  window.speechSynthesis.cancel();
+  window.speechSynthesis.speak(utt);
+}
+
+function toggleRecording() {
+  if (!speechSupported) return;
+  if (isRecording) stopRecording();
+  else startRecording();
+}
+
+function startRecording() {
+  isRecording = true;
+  document.getElementById('mic-btn').classList.add('recording');
+  document.getElementById('mic-btn').textContent = '⏹';
+  document.getElementById('mic-label').textContent = 'Recording... tap to stop';
+  document.getElementById('waveform').classList.add('active');
+  document.getElementById('recognized-text').textContent = '';
+  try { recognition.start(); } catch(e) { setupSpeechRecognition(); try { recognition.start(); } catch(e2) {} }
+}
+
+function stopRecording() {
+  isRecording = false;
+  document.getElementById('mic-btn').classList.remove('recording');
+  document.getElementById('mic-btn').textContent = '🎤';
+  document.getElementById('mic-label').textContent = 'Tap to speak';
+  document.getElementById('waveform').classList.remove('active');
+  try { recognition.stop(); } catch(e) {}
+}
+
+function submitFallback() {
+  const val = document.getElementById('fallback-text').value.trim();
+  if (!val) return;
+  document.getElementById('fallback-text').value = '';
+  processResult(val);
+}
+
+function levenshtein(a, b) {
+  a = a.toLowerCase().replace(/[^a-z\s]/g, '');
+  b = b.toLowerCase().replace(/[^a-z\s]/g, '');
+  const m = a.length, n = b.length;
+  const dp = Array.from({length: m+1}, (_, i) => Array.from({length: n+1}, (_, j) => i === 0 ? j : j === 0 ? i : 0));
+  for (let i = 1; i <= m; i++) for (let j = 1; j <= n; j++)
+    dp[i][j] = a[i-1] === b[j-1] ? dp[i-1][j-1] : 1 + Math.min(dp[i-1][j-1], dp[i-1][j], dp[i][j-1]);
+  return dp[m][n];
+}
+
+function scoreWord(spoken, target) {
+  const sp = spoken.toLowerCase().replace(/[^a-z\s]/g, '').trim();
+  const tg = target.toLowerCase();
+  if (sp === tg) return 100;
+  const dist = levenshtein(sp, tg);
+  if (dist === 1) return 80;
+  if (dist === 2) return 55;
+  if (dist === 3) return 35;
+  return Math.max(0, 20 - dist * 3);
+}
+
+function processResult(spoken) {
+  const w = currentWords[currentIndex];
+  const score = scoreWord(spoken, w.word);
+  results.push({ word: w, spoken: spoken, score: score });
+  currentIndex++;
+  setTimeout(() => loadWord(), 400);
+}
+
+function getCEFR(score) {
+  for (const c of CEFR_MAP) if (score >= c.min) return c;
+  return CEFR_MAP[CEFR_MAP.length - 1];
+}
+
+function showResults() {
+  const avg = Math.round(results.reduce((s, r) => s + r.score, 0) / results.length);
+  const cefr = getCEFR(avg);
+  showScreen('results');
+
+  setTimeout(() => {
+    const circ = document.getElementById('score-circle');
+    const circumference = 339.3;
+    circ.style.strokeDashoffset = circumference - (avg / 100) * circumference;
+    circ.style.stroke = cefr.color;
+  }, 100);
+
+  document.getElementById('score-num').textContent = avg + '%';
+  document.getElementById('cefr-badge-wrap').innerHTML =
+    `<div class="cefr-badge" style="background:${cefr.bg};color:${cefr.color};border:1px solid ${cefr.color}33;">
+      <strong>${cefr.level}</strong> — ${cefr.label}
+    </div>`;
+  document.getElementById('results-title').textContent = avg >= 78 ? 'Excellent work!' : avg >= 50 ? 'Good progress!' : 'Keep practicing!';
+  document.getElementById('results-sub').textContent = `You scored ${avg}% across ${results.length} words.`;
+
+  const grid = document.getElementById('words-grid');
+  const details = document.getElementById('chip-details');
+  grid.innerHTML = ''; details.innerHTML = '';
+
+  results.forEach((r, i) => {
+    const cls = r.score === 100 ? 'correct' : r.score >= 70 ? 'close' : 'wrong';
+    const icon = r.score === 100 ? '✓' : r.score >= 70 ? '~' : '✗';
+    const chip = document.createElement('div');
+    chip.className = `word-chip ${cls}`;
+    chip.textContent = `${icon} ${r.word.word}`;
+    chip.onclick = () => toggleChipDetail(i, r, details);
+    grid.appendChild(chip);
+  });
+
+  const correct = results.filter(r => r.score === 100);
+  const wrong = results.filter(r => r.score < 60);
+  const close = results.filter(r => r.score >= 60 && r.score < 100);
+
+  const strengthsList = document.getElementById('strengths-list');
+  strengthsList.innerHTML = '';
+  if (correct.length > 0) {
+    addListItem(strengthsList, 'green', `Nailed ${correct.length} word${correct.length > 1 ? 's' : ''} perfectly: ${correct.slice(0,3).map(r=>r.word.word).join(', ')}`);
+  }
+  if (close.length > 0) addListItem(strengthsList, 'green', `${close.length} word${close.length>1?'s were':'was'} very close — minor refinement needed.`);
+  if (avg >= 50) addListItem(strengthsList, 'green', 'Good attempt overall — keep practicing daily for rapid improvement.');
+  if (strengthsList.children.length === 0) addListItem(strengthsList, 'green', 'Brave for trying! Consistency is key — try the beginner level first.');
+
+  const improveList = document.getElementById('improve-list');
+  improveList.innerHTML = '';
+  const topWrong = wrong.slice(0, 3);
+  if (topWrong.length > 0) {
+    topWrong.forEach(r => addListItem(improveList, 'red', `"${r.word.word}" — ${r.word.tip.split('.')[0]}.`));
+  } else {
+    addListItem(improveList, 'red', 'Focus on stress patterns — English stress can completely change a word\'s meaning.');
+    addListItem(improveList, 'red', 'Practice /θ/ and /ð/ sounds — these don\'t exist in many other languages.');
+  }
+
+  saveHistory(avg, cefr.level);
+  renderHistory();
+}
+
+function addListItem(container, dotClass, text) {
+  const div = document.createElement('div');
+  div.className = 'list-item';
+  div.innerHTML = `<span class="list-dot dot-${dotClass}"></span><span>${text}</span>`;
+  container.appendChild(div);
+}
+
+let openChip = null;
+function toggleChipDetail(i, r, container) {
+  const existing = document.getElementById('chip-detail-' + i);
+  if (existing) {
+    existing.classList.toggle('open');
+    return;
+  }
+  const div = document.createElement('div');
+  div.className = 'chip-detail open';
+  div.id = 'chip-detail-' + i;
+  const cls = r.score === 100 ? 'var(--green)' : r.score >= 70 ? 'var(--yellow)' : 'var(--red)';
+  div.innerHTML = `
+    <div class="chip-detail-row"><span class="chip-detail-key">You said:</span><span class="chip-detail-val">"${r.spoken}"</span></div>
+    <div class="chip-detail-row"><span class="chip-detail-key">Target:</span><span class="chip-detail-val">"${r.word.word}"</span></div>
+    <div class="chip-detail-row"><span class="chip-detail-key">IPA:</span><span class="chip-detail-val" style="color:var(--accent)">${r.word.ipa}</span></div>
+    <div class="chip-detail-row"><span class="chip-detail-key">Score:</span><span class="chip-detail-val" style="color:${cls}">${r.score}%</span></div>
+    <div class="chip-tip">💡 ${r.word.tip}</div>
+  `;
+  container.appendChild(div);
+}
+
+function saveHistory(score, cefr) {
+  let h = JSON.parse(localStorage.getItem('pronounceiq_history') || '[]');
+  h.unshift({ score, cefr, level: currentLevel, date: new Date().toLocaleDateString('en-GB', {day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}) });
+  h = h.slice(0, 5);
+  localStorage.setItem('pronounceiq_history', JSON.stringify(h));
+}
+
+function renderHistory() {
+  const h = JSON.parse(localStorage.getItem('pronounceiq_history') || '[]');
+  if (h.length < 2) { document.getElementById('history-card').style.display = 'none'; return; }
+  document.getElementById('history-card').style.display = 'block';
+  const list = document.getElementById('history-list');
+  list.innerHTML = h.slice(0, 4).map((item, i) =>
+    `<div class="history-row">
+      <span style="color:var(--text-muted);font-size:12px;">${item.date}</span>
+      <span style="font-size:12px;">${item.level}</span>
+      <span style="font-weight:500;color:var(--accent);">${item.score}% <span style="color:var(--text-muted);font-weight:400;">${item.cefr}</span></span>
+    </div>`
+  ).join('');
+}
+
+function shareScore() {
+  const score = document.getElementById('score-num').textContent;
+  const cefr = document.querySelector('.cefr-badge strong')?.textContent || '';
+  const text = `I scored ${score} on PronounceIQ! My CEFR level: ${cefr} 🎙️`;
+  if (navigator.share) {
+    navigator.share({ title: 'PronounceIQ Score', text });
+  } else if (navigator.clipboard) {
+    navigator.clipboard.writeText(text).then(() => alert('Score copied to clipboard!'));
+  } else {
+    alert(text);
+  }
+}
+</script>
+</body>
+</html>
